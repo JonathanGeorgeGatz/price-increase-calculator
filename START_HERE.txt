@@ -1,0 +1,18 @@
+START HERE
+----------
+1. Double-click Price_Increase_Calculator.html. That is the whole tool.
+2. Read README.txt for the two-minute setup and how the maths works.
+   The section called "how the maths works" also explains the one
+   mistake that makes most price-increase spreadsheets wrong.
+3. CLAUDE_PROMPT.txt has every prompt from the episode, word for word,
+   plus how to check an AI's work on something that decides how much
+   risk to take with your own income.
+4. independent_checker.py is the second, separately written version of
+   the maths used to verify the first. It uses no break-even formula
+   at all - it brute-force searches the answer - which is exactly why
+   it was able to catch the formula being wrong. Run it against your
+   own backup file if you want to check ours:
+       python3 independent_checker.py backup.json out.json
+
+Nothing in here connects to the internet. Nothing is uploaded.
+Sample business and all sample numbers are fictional.

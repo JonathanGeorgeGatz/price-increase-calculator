@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Price-Increase Calculator</title>
+<style>
+  :root{
+    --ink:#101826; --ink2:#4b5f78; --line:#dde5ee; --paper:#f5f7fa; --card:#ffffff;
+    --accent:#3b3f8f; --accent2:#5c62c4; --amber:#b26a00; --bad:#b3261e; --good:#116b3c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;letter-spacing:.2px}
+  header .sub{color:#9fb0c6;font-size:12.5px}
+  .pill{background:#1d2b40;color:#b9bdf0;border:1px solid #2d3c55;border-radius:999px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+  main{display:grid;grid-template-columns:344px 1fr;gap:16px;padding:16px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink2);margin:0 0 10px}
+  label{display:block;font-size:12px;color:var(--ink2);margin:8px 0 3px}
+  input,select,textarea{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:230px;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);outline-offset:0}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  button{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--accent)}
+  button:hover{filter:brightness(1.08)}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink2)}
+  .kpi .v{font-size:19.5px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .kpi .n{font-size:11.5px;color:var(--ink2);margin-top:1px}
+  .kpi.hero{border-color:#bfc2e8;background:#f4f4fd}
+  .kpi.hero .v{color:var(--accent)}
+  .kpi.alert{border-color:#e6b4ae;background:#fff6f5}
+  .kpi.alert .v{color:var(--bad)}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:12.6px;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:#f8fafc}
+  tr.pick td{background:#f4f4fd;font-weight:600}
+  tr.pick td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+  tr.risky td{background:#fff6f5}
+  .neg{color:var(--bad)}
+  .pos{color:var(--good)}
+  .banner{border-radius:10px;padding:11px 14px;margin-bottom:14px;font-weight:600}
+  .banner.bad{background:#fdecea;border:1px solid #e6b4ae;color:#7d1d17}
+  .banner.good{background:#e9f6ef;border:1px solid #a9d9bf;color:#0e5330}
+  .banner.warn{background:#fdf3e3;border:1px solid #e8cb9a;color:#6d4004}
+  .note{font-size:11.5px;color:var(--ink2);margin-top:8px}
+  .scen{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .scen .v{font-weight:700;color:var(--accent)}
+  .foot{padding:6px 22px 26px;color:var(--ink2);font-size:12px}
+  @media(max-width:980px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Price-Increase Calculator</h1>
+  <span class="sub">What a rise does to profit &middot; and how many customers you can afford to lose</span>
+  <span class="pill" id="offlinePill">Runs offline &middot; 0 uploads</span>
+  <span class="pill" id="savePill">Saved in this browser</span>
+</header>
+
+<main>
+  <div>
+    <div class="card">
+      <h2>Your business today</h2>
+      <label for="bizName">Business name (used in the letter)</label>
+      <input id="bizName" type="text" value="Halvard Pet Care">
+      <label for="unitWord">What do you call them?</label>
+      <input id="unitWord" type="text" value="members">
+      <label for="custN">How many do you have?</label>
+      <input id="custN" type="number" step="1" min="1" value="214">
+      <label for="price">What each one pays a month</label>
+      <input id="price" type="number" step="0.01" min="0" value="286">
+      <label for="varCost">What each one costs you a month</label>
+      <input id="varCost" type="number" step="0.01" min="0" value="171">
+      <div class="note">Only the costs that go away if that customer leaves &mdash; staff hours on their work, materials, supplies.</div>
+      <label for="fixedCost">Costs that do not change (per month)</label>
+      <input id="fixedCost" type="number" step="0.01" min="0" value="18400">
+      <div class="note">Rent, insurance, salaried staff, software, vehicles.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Your file</h2>
+      <div class="row">
+        <button class="ghost" id="expCsv">Export CSV</button>
+        <button class="ghost" id="expJson">Backup</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="impBtn">Restore</button>
+        <button class="ghost" id="resetBtn">Reset demo</button>
+      </div>
+      <input id="impFile" type="file" accept=".json,application/json" style="display:none">
+      <div class="note">Nothing leaves this computer. The file is yours.</div>
+    </div>
+  </div>
+
+  <div>
+    <div id="banner"></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <h2>Every increase, side by side</h2>
+      <div style="overflow-x:auto">
+        <table id="tbl">
+          <thead><tr>
+            <th>Rise</th><th>New price</th><th>Kept per customer</th>
+            <th>Profit if nobody leaves</th><th>Can afford to lose</th><th>That many</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="note">&ldquo;Can afford to lose&rdquo; is the point where the rise has bought you nothing: lose more than that and you are worse off than you are today.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>The one you are thinking about</h2>
+      <div class="scen">
+        <div>
+          <label for="pick">Raise prices by <span class="v" id="pickV">10</span>%</label>
+          <input id="pick" type="range" min="0" max="30" step="1" value="10">
+        </div>
+        <div>
+          <label for="churn">and expect to lose <span class="v" id="churnV">0</span> <span id="churnUnit">members</span></label>
+          <input id="churn" type="range" min="0" max="120" step="1" value="0">
+        </div>
+      </div>
+      <div class="note" id="pickNote"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>The letter</h2>
+      <div class="row">
+        <div>
+          <label for="frame">How you explain it</label>
+          <select id="frame">
+            <option value="demand">Demand and availability</option>
+            <option value="value">What they get for it</option>
+            <option value="cost">Our costs went up</option>
+          </select>
+        </div>
+        <div>
+          <label for="effDate">Takes effect</label>
+          <input id="effDate" type="date" value="2026-11-01">
+        </div>
+      </div>
+      <div class="note" id="frameNote"></div>
+      <textarea id="letter" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="copyLetter">Copy letter</button>
+        <button class="ghost" id="dlLetter">Download .txt</button>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="foot">Sample business and all sample figures are fictional. Built with AI, tested with the network blocked.</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- helpers ----------
+  function r2(n){ return Math.round((n+Number.EPSILON)*100)/100; }
+  function r6(n){ return Math.round((n+Number.EPSILON)*1e6)/1e6; }
+  function money(n){
+    var neg=n<0, v=Math.abs(n).toFixed(2).split(".");
+    return (neg?"-$":"$")+v[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",")+"."+v[1];
+  }
+  function money0(n){
+    var neg=n<0;
+    return (neg?"-$":"$")+Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function pct(n){ return (n===null||n===undefined) ? "n/a" : (n*100).toFixed(2)+"%"; }
+  function count(n){ return (n===null||n===undefined) ? "n/a" : String(n); }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function ymd(s){ var p=String(s).split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function iso(d){
+    var m=d.getMonth()+1, day=d.getDate();
+    return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
+  }
+  function validDate(s){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||""))) return false;
+    var d=ymd(s);
+    return !isNaN(d.getTime()) && iso(d)===s;
+  }
+  var MONTHS=["January","February","March","April","May","June","July",
+              "August","September","October","November","December"];
+  function longDate(s){
+    if(!validDate(s)) return s;
+    var d=ymd(s);
+    return MONTHS[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear();
+  }
+
+  var RISES=[3,5,8,10,12,15,20];
+
+  // A price rise is money, so do it in whole cents with one explicit rounding
+  // rule (half up), not in floating-point dollars. 3252.10 x 1.15 is 3739.915
+  // in decimal and 3739.9149999... in binary; without this, two correct
+  // implementations disagree by a cent, and a cent times a thousand customers
+  // times twelve months is a real number.
+  function raise(price, risePct){
+    var cents=Math.round(price*100);
+    return Math.floor(cents*(100+risePct)/100 + 0.5)/100;
+  }
+
+  // ---------- the engine ----------
+  function analyze(st){
+    var N=Math.max(0, Math.floor(+st.customers||0));
+    var P=+st.price||0, V=+st.varCost||0, F=+st.fixedCost||0;
+    var m=r2(P-V);
+    var base={
+      customers:N, price:r2(P), varCost:r2(V), fixedCost:r2(F),
+      marginPerCustomer:m,
+      revenue:r2(N*P),
+      contribution:r2(N*m),
+      profit:r2(N*m-F)
+    };
+    base.marginPct = base.revenue>0 ? r6(base.profit/base.revenue) : 0;
+
+    var rows=RISES.map(function(rise){
+      var P2=raise(P, rise);
+      var m2=r2(P2-V);
+      var delta=r2(P2-P);
+      // How many can we lose before the rise has bought us nothing?
+      // The denominator is the NEW margin, not the old one. Each customer who
+      // walks takes the NEW amount out of your pocket, not the old amount --
+      // using the old margin here quietly tells you that you can afford to
+      // lose more people than you actually can.
+      // If a customer still costs more than they pay even AFTER the rise, the
+      // question has no answer: losing them makes you MORE money. Say so
+      // rather than printing a number that is true and useless.
+      var beFrac=null, beCount=null;
+      if(m2>0){
+        beFrac=r6(delta/m2);
+        if(beFrac<0) beFrac=0;
+        if(beFrac>1) beFrac=1;
+        beCount=Math.floor(N*beFrac);
+      }
+      return {
+        rise:rise,
+        newPrice:P2,
+        newMargin:m2,
+        delta:delta,
+        profitNoChurn:r2(N*m2-F),
+        gainNoChurn:r2(N*m2-F-base.profit),
+        breakEvenFrac:beFrac,
+        breakEvenCount:beCount
+      };
+    });
+
+    var pickRise=+st.pickRise||0, lose=Math.max(0, Math.floor(+st.expectedLoss||0));
+    var pr=rows.filter(function(x){ return x.rise===pickRise; })[0] || null;
+    var picked=null;
+    if(pr){
+      var kept=Math.max(0, N-lose);
+      var profitAfter=r2(kept*pr.newMargin-F);
+      var defined=(pr.breakEvenCount!==null);
+      picked={
+        rise:pickRise, newPrice:pr.newPrice, newMargin:pr.newMargin,
+        lose:lose, kept:kept,
+        profitAfter:profitAfter,
+        changeVsToday:r2(profitAfter-base.profit),
+        breakEvenCount:pr.breakEvenCount,
+        breakEvenFrac:pr.breakEvenFrac,
+        safe:defined?(lose<=pr.breakEvenCount):null,
+        headroom:defined?(pr.breakEvenCount-lose):null
+      };
+    }
+    return { base:base, rows:rows, picked:picked };
+  }
+
+  // ---------- the letter ----------
+  var FRAMES={
+    demand:{
+      label:"Demand and availability",
+      body:"Demand for our time has grown faster than the hours we have, and we have chosen to protect the quality of what we do rather than take on more than we can do well. Holding our prices where they are would mean longer waits and less care per visit, and neither of those is a trade we want to make on your behalf."
+    },
+    value:{
+      label:"What they get for it",
+      body:"Over the past year we have put real money back into the work: better equipment, more training hours for the team, and more time per visit. This change keeps that going rather than quietly letting it slip."
+    },
+    cost:{
+      label:"Our costs went up",
+      body:"Our own costs have risen sharply over the past year &mdash; wages, insurance, supplies and rent &mdash; and we have absorbed as much of that as we responsibly can. This adjustment covers the part we cannot."
+    }
+  };
+
+  function letterText(st, a){
+    if(!a.picked) return "";
+    var unit=st.unitWord||"customers";
+    var f=FRAMES[st.frame]||FRAMES.demand;
+    var body=String(f.body).replace(/&mdash;/g, "—");
+    var lines=[];
+    lines.push("Subject: A change to your "+st.bizName+" pricing, effective "+longDate(st.effDate));
+    lines.push("");
+    lines.push("Dear [first name],");
+    lines.push("");
+    lines.push("I am writing to let you know that from "+longDate(st.effDate)+
+               ", our monthly rate is changing from "+money(a.base.price)+
+               " to "+money(a.picked.newPrice)+".");
+    lines.push("");
+    lines.push(body);
+    lines.push("");
+    lines.push("Nothing else about your arrangement with us changes. Your existing rate applies to "+
+               "everything up to "+longDate(st.effDate)+", so there is nothing you need to do today.");
+    lines.push("");
+    lines.push("If this does not work for you, tell me &mdash; reply to this message and we will talk it through. "+
+               "You have been with us a long time and I would rather hear it from you than lose you quietly.".replace(/&mdash;/g,"—"));
+    lines.push("");
+    lines.push("Thank you for being one of our "+unit+".");
+    lines.push("");
+    lines.push("[Your name]");
+    lines.push(st.bizName);
+    return lines.join("\n").replace(/&mdash;/g, "—");
+  }
+
+  // ---------- state ----------
+  var KEY="pic.v1";
+  function demoState(){
+    return {
+      bizName:"Halvard Pet Care",
+      unitWord:"members",
+      customers:214,
+      price:286,
+      varCost:171,
+      fixedCost:18400,
+      pickRise:10,
+      expectedLoss:0,
+      frame:"demand",
+      effDate:"2026-11-01"
+    };
+  }
+  var state=load() || demoState();
+  function load(){
+    try{ var raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  // ---------- rendering ----------
+  var $=function(id){ return document.getElementById(id); };
+  var last=null;
+
+  function render(){
+    var a=analyze(state);
+    last=a;
+    renderBanner(a); renderKpis(a); renderTable(a); renderPick(a); renderLetter(a);
+    save();
+  }
+
+  function renderBanner(a){
+    var el=$("banner");
+    if(!a.picked){ el.innerHTML=""; return; }
+    var p=a.picked, unit=esc(state.unitWord||"customers");
+    var cls, txt;
+    if(a.base.marginPerCustomer<=0){
+      cls="banner bad";
+      txt="Every customer costs you more than they pay. A price rise is not the first thing to fix here.";
+    } else if(p.breakEvenCount===null){
+      cls="banner warn";
+      txt="Even after a "+p.rise+"% rise, each "+trimS(state.unitWord)+
+          " still costs you more than they pay. Losing them would make you money. "+
+          "Break-even on churn has no answer here.";
+    } else if(p.lose===0){
+      cls="banner good";
+      txt="At "+p.rise+"% you could lose "+p.breakEvenCount+" of your "+a.base.customers+" "+
+          state.unitWord+" and still make what you make today.";
+    } else if(p.safe){
+      cls="banner good";
+      txt="Losing "+p.lose+" "+state.unitWord+" still leaves you "+money(p.changeVsToday)+
+          " a month better off. You have "+p.headroom+" to spare.";
+    } else {
+      cls="banner bad";
+      txt="Losing "+p.lose+" "+state.unitWord+" puts you "+money(Math.abs(p.changeVsToday))+
+          " a month WORSE off than today. The break-even point is "+p.breakEvenCount+".";
+    }
+    el.innerHTML="<div class=\""+cls+"\">"+esc(txt)+"</div>";
+    if(unit){ /* unit escaped for future use */ }
+  }
+
+  function renderKpis(a){
+    var b=a.base, p=a.picked;
+    var cells=[
+      {k:"Revenue now", v:money0(b.revenue), n:"per month", cls:""},
+      {k:"Profit now", v:money0(b.profit), n:(b.marginPct*100).toFixed(1)+"% of revenue", cls:""},
+      {k:"Kept per customer", v:money0(b.marginPerCustomer), n:"after their own costs", cls:""},
+      {k:"Profit at "+(p?p.rise:0)+"%", v:(p?money0(p.profitAfter):"-"), n:(p?("if you lose "+p.lose):""), cls:"hero"},
+      {k:"Can afford to lose", v:(p?count(p.breakEvenCount):"-"),
+       n:(p?(pct(p.breakEvenFrac)+" of "+b.customers):""), cls:(p&&p.safe===false?"alert":"")}
+    ];
+    $("kpis").innerHTML=cells.map(function(c){
+      return "<div class=\"kpi "+c.cls+"\"><div class=\"k\">"+esc(c.k)+"</div><div class=\"v\">"+
+             esc(c.v)+"</div><div class=\"n\">"+esc(c.n)+"</div></div>";
+    }).join("");
+  }
+
+  function renderTable(a){
+    var tb=$("tbl").querySelector("tbody");
+    tb.innerHTML=a.rows.map(function(r){
+      var cls=(a.picked && r.rise===a.picked.rise) ? "pick" : "";
+      return "<tr class=\""+cls+"\"><td>+"+r.rise+"%</td>"+
+        "<td>"+money(r.newPrice)+"</td>"+
+        "<td>"+money(r.newMargin)+"</td>"+
+        "<td class=\""+(r.gainNoChurn<0?"neg":"pos")+"\">"+money(r.profitNoChurn)+"</td>"+
+        "<td>"+pct(r.breakEvenFrac)+"</td>"+
+        "<td><b>"+count(r.breakEvenCount)+"</b></td></tr>";
+    }).join("");
+  }
+
+  function renderPick(a){
+    var p=a.picked; if(!p){ $("pickNote").textContent=""; return; }
+    $("pickV").textContent=p.rise;
+    $("churnV").textContent=p.lose;
+    $("churnUnit").textContent=state.unitWord||"customers";
+    var t="At +"+p.rise+"%, each "+trimS(state.unitWord)+" pays "+money(p.newPrice)+
+          " and leaves you "+money(p.newMargin)+". Break-even on the rise is "+
+          count(p.breakEvenCount)+" lost ("+pct(p.breakEvenFrac)+").";
+    $("pickNote").textContent=t;
+  }
+  function trimS(w){
+    w=String(w||"customers");
+    return w.replace(/s$/,"");
+  }
+
+  function renderLetter(a){
+    $("letter").value=letterText(state, a);
+    var notes={
+      demand:"Tested best. In a 2026 study of a real subscription business, framing a rise around demand and limited availability left customers about 30% less likely to leave.",
+      value:"Middle of the road. Better than nothing, but only if the improvements are real and recent.",
+      cost:"Tested worst. In the same study, telling customers your costs went up did no better than giving them no reason at all."
+    };
+    $("frameNote").textContent=notes[state.frame]||"";
+  }
+
+  // ---------- wiring ----------
+  function readInputs(){
+    state.bizName=$("bizName").value;
+    state.unitWord=$("unitWord").value;
+    state.customers=parseInt($("custN").value,10)||0;
+    state.price=parseFloat($("price").value)||0;
+    state.varCost=parseFloat($("varCost").value)||0;
+    state.fixedCost=parseFloat($("fixedCost").value)||0;
+    render();
+  }
+  ["bizName","unitWord","custN","price","varCost","fixedCost"].forEach(function(id){
+    $(id).addEventListener("input", readInputs);
+  });
+
+  $("pick").addEventListener("input", function(){
+    var v=+this.value;
+    // snap to the nearest offered rise so the table row and the slider always agree
+    var best=RISES[0], bd=Math.abs(RISES[0]-v);
+    RISES.forEach(function(r){ var d=Math.abs(r-v); if(d<bd){ bd=d; best=r; } });
+    state.pickRise=best; this.value=best;
+    render();
+  });
+  $("churn").addEventListener("input", function(){
+    state.expectedLoss=+this.value; render();
+  });
+  $("frame").addEventListener("change", function(){ state.frame=this.value; render(); });
+  $("effDate").addEventListener("input", function(){
+    if(validDate(this.value)) state.effDate=this.value;
+    render();
+  });
+
+  $("copyLetter").addEventListener("click", function(){
+    var t=$("letter");
+    t.select();
+    try{ document.execCommand("copy"); }catch(e){}
+  });
+  $("dlLetter").addEventListener("click", function(){
+    download("price-increase-letter.txt", $("letter").value, "text/plain");
+  });
+
+  $("expCsv").addEventListener("click", function(){
+    var a=last||analyze(state);
+    var rows=[["Rise %","New price","Kept per customer","Profit if nobody leaves",
+               "Break-even churn %","Can afford to lose"]];
+    a.rows.forEach(function(r){
+      rows.push([r.rise, r.newPrice.toFixed(2), r.newMargin.toFixed(2),
+                 r.profitNoChurn.toFixed(2), (r.breakEvenFrac*100).toFixed(4), r.breakEvenCount]);
+    });
+    download("price-increase.csv", rows.map(function(x){ return x.join(","); }).join("\r\n"), "text/csv");
+  });
+  $("expJson").addEventListener("click", function(){
+    download("price-increase-backup.json", JSON.stringify(state,null,2), "application/json");
+  });
+  $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
+  $("impFile").addEventListener("change", function(){
+    var file=this.files && this.files[0]; if(!file) return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var s=JSON.parse(fr.result);
+        if(!s || typeof s!=="object" || s.customers==null || s.price==null){
+          throw new Error("not a calculator backup");
+        }
+        state=s; syncInputs(); render();
+      }catch(err){ alert("That does not look like a calculator backup."); }
+    };
+    fr.readAsText(file);
+    this.value="";
+  });
+  $("resetBtn").addEventListener("click", function(){
+    state=demoState(); syncInputs(); render();
+  });
+
+  function download(name, text, mime){
+    var blob=new Blob([text], {type:mime});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  function syncInputs(){
+    $("bizName").value=state.bizName;
+    $("unitWord").value=state.unitWord;
+    $("custN").value=state.customers;
+    $("price").value=state.price;
+    $("varCost").value=state.varCost;
+    $("fixedCost").value=state.fixedCost;
+    $("pick").value=state.pickRise; $("pickV").textContent=state.pickRise;
+    $("churn").value=state.expectedLoss; $("churnV").textContent=state.expectedLoss;
+    $("frame").value=state.frame;
+    $("effDate").value=state.effDate;
+  }
+
+  // ---------- public API for testing and for the rig ----------
+  window.PIC={
+    get state(){ return state; },
+    set state(s){ state=s; syncInputs(); render(); },
+    analyze:analyze,
+    letterText:function(s,a){ return letterText(s||state, a||last||analyze(state)); },
+    validDate:validDate,
+    demoState:demoState,
+    render:render,
+    RISES:RISES,
+    setPick:function(o){
+      if(o.rise!=null) state.pickRise=o.rise|0;
+      if(o.lose!=null) state.expectedLoss=o.lose|0;
+      if(o.frame!=null) state.frame=o.frame;
+      syncInputs(); render(); return last;
+    },
+    last:function(){ return last; }
+  };
+
+  syncInputs();
+  render();
+})();
+</script>
+</body>
+</html>

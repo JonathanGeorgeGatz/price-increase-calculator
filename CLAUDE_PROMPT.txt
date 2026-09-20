@@ -1,0 +1,125 @@
+THE PROMPTS - every one, word for word
+"Build It With AI" - Episode 4 - The Price-Increase Calculator
+
+These are the exact prompts that appear on screen in the episode, in
+order. Paste them into Claude (or any capable AI assistant) one at a
+time and you will get this tool.
+
+Prompts 2, 3 and 4 only exist because the first version was wrong.
+Finding that out is the actual skill. Keep them.
+
+===============================================================
+PROMPT 1 - THE SPEC (typed on screen, verbatim)
+===============================================================
+
+Build me a single-file price-increase calculator I can open in a browser. No installs, no accounts, no internet.
+
+GOAL
+I run a business with recurring customers. I am thinking about raising my prices. Tell me two things: what each possible increase does to my monthly profit, and how many customers I can afford to lose before the increase has cost me more than it made me.
+
+DATA
+Four numbers, and nothing else, because these are the only four a normal owner actually knows:
+- How many customers I have.
+- What one customer pays me in a month.
+- What one customer costs me in a month - only the costs that disappear if that customer leaves.
+- My costs that do not change at all, per month.
+
+RULES
+- "Kept per customer" is what they pay minus what they cost.
+- Profit today is (customers x kept per customer) minus fixed costs.
+- A price rise raises "kept per customer" by the full amount of the rise, because my costs did not move.
+- BREAK-EVEN CHURN is the number I care about: how many customers I can lose after the rise and still make exactly what I make today. Give it to me as a percentage AND as a whole number of customers, and round the whole number so that it never overstates what I can afford.
+- Show every rise from 3% to 20% in one table, side by side, so I can compare them without clicking anything.
+- Give me two sliders that recalculate live: the rise I am considering, and how many customers I honestly think I would lose. Tell me plainly whether that leaves me better or worse off than today, and by how much.
+- Prices are money. Do the arithmetic in whole cents with one written-down rounding rule, not in floating-point dollars.
+
+SHOW ME
+The headline numbers on top, the table of every rise underneath, and the two sliders below that. Everything recalculates the moment I change anything.
+
+Plain HTML, CSS and JavaScript in ONE file. No libraries, no CDN links, nothing loaded from the internet. Save my data in the browser so it is still there tomorrow. Expose a window.PIC object with the state and the analyze function so I can test it.
+
+===============================================================
+PROMPT 2 - THE FIX (typed on screen, verbatim)
+===============================================================
+
+I wrote an independent version of this in Python, using a completely different method - no break-even formula at all, just brute-force search over every possible number of lost customers. I ran both across 196 scenarios and compared 15,015 numbers.
+
+3,141 of them disagree, and they all disagree in the same direction: yours says I can afford to lose MORE customers than mine does. On the sample business at a 10% rise, you say 53 and mine says 42. At 20% you say 106 - half my customers - and mine says 71.
+
+Yours is the wrong one, and I can see why. You are dividing the price rise by the OLD kept-per-customer. But every customer who walks out after the increase takes the NEW amount out of my pocket, not the old one. The denominator has to be the new margin.
+
+This is the worst possible direction for a number to be wrong in. It does not make me cautious, it makes me confident. If I had acted on 53, I would have been losing $1,490.40 a month while your screen told me I had broken even.
+
+Fix it:
+
+1. Divide the rise by the NEW kept-per-customer, not the old one.
+2. Re-run my comparison and show me that all 3,141 disagreements are gone. Do not tell me it is fixed, show me.
+3. Put a comment on that line saying which margin it is and why, so nobody helpfully "simplifies" it back.
+
+===============================================================
+PROMPT 3 - THE TWO THINGS THAT WERE LEFT (typed on screen, verbatim)
+===============================================================
+
+Better - 3,141 mismatches down to 575. The 575 that are left are two different problems, and they are both interesting.
+
+FIRST: we disagree by one cent on some prices. $3,252.10 raised by 15% is $3,739.915 exactly, and you say $3,739.91 while mine says $3,739.92. Neither of us is obviously right, which means the rule was never actually decided - we each inherited whatever binary floating point happened to do. A cent across a thousand customers across twelve months is $126 a year of nothing but rounding. Do the rise in whole cents with one explicit rule - round half up - so two correct implementations cannot drift apart.
+
+SECOND, and this is the one I want you to think about rather than just patch: on the test businesses where a customer costs more than they pay, my version says I can afford to lose ALL of them and yours says zero. Mine is arithmetically right - if every customer loses me money, losing them makes me money.
+
+But "you can afford to lose all 140 members" is a true sentence that would get somebody into trouble. That is not a pricing question any more, it is a costing question, and the tool should say so instead of printing a confident number at me.
+
+So: when a customer still costs more than they pay even AFTER the rise, do not print a number. Report it as having no answer, show "n/a" in the table, and put a line at the top explaining in plain words that losing those customers would make money and a price rise is not the first thing to fix. Make both versions agree on that rule, then re-run all 15,092 checks.
+
+===============================================================
+PROMPT 4 - THE LETTER THAT TESTED WORST (typed on screen, verbatim)
+===============================================================
+
+Now the letter that tells my customers. You wrote a good one and I am going to make you rewrite it, because it leads with "our costs have risen."
+
+That is what almost every price-increase template on the internet says, and there is 2026 research on a real subscription business - Damavandi, Antia and Kopalle - that says it is the weakest thing you can say. Framing the rise around demand and limited availability left customers about 30% less likely to leave. Cost-based and quality-based explanations did no better than giving people NO explanation at all.
+
+So:
+
+1. Give me three framings I can switch between: demand and availability, what they get for it, and our costs went up. Keep the cost one - some people will want it - but put an honest note under the picker saying which one tested best and which tested worst, so I am choosing with my eyes open.
+2. Default to the demand framing.
+3. The letter fills itself in from my numbers: old price, new price, the date it takes effect, written out in words.
+4. Say clearly that the old price applies until that date and there is nothing they need to do today.
+5. Invite a reply. I would rather argue with a customer than lose one quietly.
+6. Leave [first name] and [your name] as fields I fill in.
+7. No marketing voice. Write it the way a person who owns a business writes to somebody they know.
+
+===============================================================
+HOW TO VERIFY WHAT YOU GET BACK
+===============================================================
+This tool tells you how much risk to take with your own income.
+Do not trust it because it looks right.
+
+1. WRITE THE CHECKER SECOND, AND DIFFERENTLY.
+   Ask the AI, in a fresh conversation so it cannot copy its own
+   homework: "Write me an independent implementation of this in
+   Python using a completely different method - no break-even
+   formula, just brute-force search over every possible number of
+   lost customers. Then compare every number."
+   Two implementations that agree are evidence. One implementation
+   that agrees with itself is not.
+
+2. CHECK THE BREAK-EVEN NUMBER BY HAND, ONCE.
+   Take the break-even count it gives you. Work out your profit if
+   you lose exactly that many. It should come out at or barely
+   above what you make today. Now do it with one more customer
+   lost. It should come out below. If those two do not straddle
+   your current profit, the number is wrong.
+
+3. WATCH THE DIRECTION OF ANY ERROR.
+   A tool that understates what you can afford to lose makes you
+   timid. A tool that overstates it makes you confident and broke.
+   When you find a bug, always ask which way it pointed.
+
+4. PUT IN A BUSINESS THAT LOSES MONEY ON PURPOSE.
+   Set the cost per customer higher than the price. A tool that
+   cheerfully answers "how many can I afford to lose" here is not
+   thinking; it is calculating. Ours refuses and says why.
+
+5. TURN OFF YOUR INTERNET AND RELOAD THE PAGE.
+   If it still works, nothing is being uploaded. That is not a
+   promise anyone made you - it is something you just proved.
